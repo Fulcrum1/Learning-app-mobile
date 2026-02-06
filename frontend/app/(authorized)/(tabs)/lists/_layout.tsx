@@ -1,0 +1,41 @@
+import { Stack } from "expo-router";
+import { useColor } from "@/hooks/useColor";
+import { Platform, useColorScheme } from "react-native";
+import { Text } from "@/components/ui/text";
+import { isLiquidGlassAvailable } from "expo-glass-effect";
+import LanguageButton from "@/components/LanguageButton";
+
+export default function ListsLayout() {
+  const theme = useColorScheme();
+  const text = useColor("text");
+  const background = useColor("background");
+
+  return (
+    <Stack
+      screenOptions={{
+        headerLargeTitle: true,
+        headerLargeTitleShadowVisible: false,
+        headerTintColor: text,
+        headerBlurEffect: isLiquidGlassAvailable()
+          ? undefined
+          : theme === "dark"
+            ? "systemMaterialDark"
+            : "systemMaterialLight",
+        headerStyle: {
+          backgroundColor: isLiquidGlassAvailable()
+            ? "transparent"
+            : background,
+        },
+      }}
+    >
+      {" "}
+      <Stack.Screen
+        name="index"
+        options={{
+          headerTitle: () => <Text variant="heading">Lists</Text>,
+          headerRight: () => <LanguageButton />,
+        }}
+      />
+    </Stack>
+  );
+}
