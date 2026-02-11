@@ -1,5 +1,4 @@
 import { useAuthSession } from "@/providers/auth-provider";
-import Uuid from "expo-modules-core/src/uuid";
 import { ReactNode, useState } from "react";
 import {
   View,
@@ -26,19 +25,23 @@ import { Link, router } from "expo-router";
 import { Lock, Mail, Phone, Search } from "lucide-react-native";
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { BACKEND_URL } from "@/lib/constants";
 
 export default function Login(): ReactNode {
   const { signIn } = useAuthSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
+  
   const login = async (): Promise<void> => {
     // setIsLoading(true);
 
-    console.log("Login");
     try {
-      const response = await fetch("http://192.168.21.6:8080/auth/login", {
+      console.log("BACKEND_URL", BACKEND_URL);
+      console.log("test");
+      const test = await fetch(`${BACKEND_URL}/ping`);
+      console.log("Test response", test);
+      const response = await fetch(`${BACKEND_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

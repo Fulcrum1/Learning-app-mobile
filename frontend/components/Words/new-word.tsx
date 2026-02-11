@@ -5,12 +5,16 @@ import { Text } from "@/components/ui/text";
 import { View } from "@/components/ui/view";
 import React, { useState } from "react";
 import { useLanguage } from "@/providers/language-provider";
-import { StyleSheet, Modal, Pressable, TextInput } from "react-native";
+import { StyleSheet, Modal, Pressable, TextInput, useColorScheme } from "react-native";
+import { secureFetch } from "@/lib/api/secure-fetch";
 
 type AddMode = "single" | "bulk";
 
 export function AddWord() {
   const { language } = useLanguage();
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  
   const [word, setWord] = useState("");
   const [translation, setTranslation] = useState("");
   const [bulkText, setBulkText] = useState("");
@@ -18,16 +22,11 @@ export function AddWord() {
   const [addMode, setAddMode] = useState<AddMode>("single");
 
   const handleSingleSubmit = async () => {
-    console.log("Submitting word:", { word, translation, language });
-    const response = await fetch("http://192.168.21.6:8080/words", {
+    const response = await secureFetch("/words", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify({ word, translation, language }),
     });
     const data = await response.json();
-    console.log(data);
     setWord("");
     setTranslation("");
     setModalVisible(false);
@@ -35,13 +34,13 @@ export function AddWord() {
 
   const handleBulkSubmit = async () => {
     // Format attendu: chaque ligne = "mot - traduction" ou "mot: traduction"
-    const lines = bulkText.split("\n").filter(line => line.trim());
-    
+    const lines = bulkText.split("\n").filter((line) => line.trim());
+
     for (const line of lines) {
       const separators = [" - ", ": ", " : ", "- "];
       let word = "";
       let translation = "";
-      
+
       for (const sep of separators) {
         if (line.includes(sep)) {
           const parts = line.split(sep);
@@ -50,20 +49,47 @@ export function AddWord() {
           break;
         }
       }
-      
+
       if (word && translation) {
-        await fetch("http://192.168.21.6:8080/words", {
+        await secureFetch("/words", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
           body: JSON.stringify({ word, translation, language }),
         });
       }
     }
-    
+
     setBulkText("");
     setModalVisible(false);
+  };
+
+  // Styles dynamiques basés sur le thème
+  const dynamicStyles = {
+    modalOverlay: {
+      backgroundColor: isDark ? "rgba(0, 0, 0, 0.7)" : "rgba(0, 0, 0, 0.5)",
+    },
+    modalContent: {
+      backgroundColor: isDark ? "#1a1a1a" : "#ffffff",
+      borderColor: isDark ? "#2a2a2a" : "#e5e5e5",
+    },
+    modeSelector: {
+      backgroundColor: isDark ? "#2a2a2a" : "#f5f5f5",
+      borderColor: isDark ? "#3a3a3a" : "#e0e0e0",
+    },
+    modeButtonActive: {
+      backgroundColor: isDark ? "#3a3a3a" : "#ffffff",
+    },
+    modeButtonText: {
+      color: isDark ? "#999" : "#666",
+    },
+    modeButtonTextActive: {
+      color: isDark ? "#fff" : "#000",
+    },
+    textArea: {
+      backgroundColor: isDark ? "#2a2a2a" : "#f5f5f5",
+      borderColor: isDark ? "#3a3a3a" : "#e0e0e0",
+      color: isDark ? "#fff" : "#000",
+    },
+    placeholderColor: isDark ? "#666" : "#999",
   };
 
   return (
@@ -81,55 +107,61 @@ export function AddWord() {
         visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}
       >
-        <Pressable 
-          style={styles.modalOverlay}
+        <Pressable
+          style={[styles.modalOverlay, dynamicStyles.modalOverlay]}
           onPress={() => setModalVisible(false)}
         >
-          <Pressable 
-            style={styles.modalContent}
+          <Pressable
+            style={[styles.modalContent, dynamicStyles.modalContent]}
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.modalHeader}>
               <Text variant="title">Add New Word</Text>
-              
+
               {/* Mode selector */}
-              <View style={styles.modeSelector}>
+              <View style={[styles.modeSelector, dynamicStyles.modeSelector, { borderWidth: 1, borderRadius: 8 }]}>
                 <Pressable
                   style={[
                     styles.modeButton,
-                    addMode === "single" && styles.modeButtonActive
+                    addMode === "single" && dynamicStyles.modeButtonActive,
                   ]}
                   onPress={() => setAddMode("single")}
                 >
-                  <Text style={[
-                    styles.modeButtonText,
-                    addMode === "single" && styles.modeButtonTextActive
-                  ]}>
+                  <Text
+                    style={[
+                      dynamicStyles.modeButtonText,
+                      addMode === "single" && dynamicStyles.modeButtonTextActive,
+                    ]}
+                  >
                     Single
                   </Text>
                 </Pressable>
                 <Pressable
                   style={[
                     styles.modeButton,
-                    addMode === "bulk" && styles.modeButtonActive
+                    addMode === "bulk" && dynamicStyles.modeButtonActive,
                   ]}
                   onPress={() => setAddMode("bulk")}
                 >
-                  <Text style={[
-                    styles.modeButtonText,
-                    addMode === "bulk" && styles.modeButtonTextActive
-                  ]}>
+                  <Text
+                    style={[
+                      dynamicStyles.modeButtonText,
+                      addMode === "bulk" && dynamicStyles.modeButtonTextActive,
+                    ]}
+                  >
                     Multiple
                   </Text>
                 </Pressable>
               </View>
             </View>
-            
+
             <View style={styles.modalBody}>
               {addMode === "single" ? (
                 <View style={{ gap: 16 }}>
                   <View>
-                    <Text style={{ marginBottom: 8, fontWeight: "500" }}>Word</Text>
+                    <Text style={{ marginBottom: 8, fontWeight: "500" }}>
+                      Word
+                    </Text>
                     <Input
                       placeholder="Enter word"
                       value={word}
@@ -158,9 +190,13 @@ export function AddWord() {
                     Format: word - translation
                   </Text>
                   <TextInput
-                    style={styles.textArea}
-                    placeholder={language == "jp" ? "例:\nhello - こんにちは\nworld - 世界\ncat - 猫" : `Example:\nhello - bonjour\nworld - monde\ncat - chat`}
-                    placeholderTextColor="#666"
+                    style={[styles.textArea, dynamicStyles.textArea]}
+                    placeholder={
+                      language == "jp"
+                        ? "例:\nhello - こんにちは\nworld - 世界\ncat - 猫"
+                        : `Example:\nhello - bonjour\nworld - monde\ncat - chat`
+                    }
+                    placeholderTextColor={dynamicStyles.placeholderColor}
                     value={bulkText}
                     onChangeText={setBulkText}
                     multiline
@@ -172,8 +208,8 @@ export function AddWord() {
             </View>
 
             <View style={styles.modalFooter}>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onPress={() => {
                   setModalVisible(false);
@@ -186,14 +222,16 @@ export function AddWord() {
               </Button>
               <Button
                 size="sm"
-                onPress={addMode === "single" ? handleSingleSubmit : handleBulkSubmit}
+                onPress={
+                  addMode === "single" ? handleSingleSubmit : handleBulkSubmit
+                }
                 disabled={
-                  addMode === "single" 
-                    ? (!word.trim() || !translation.trim())
+                  addMode === "single"
+                    ? !word.trim() || !translation.trim()
                     : !bulkText.trim()
                 }
               >
-                Add {addMode === "bulk" ? "All" : "Word"}
+                <Text>Add {addMode === "bulk" ? "All" : "Word"}</Text>
               </Button>
             </View>
           </Pressable>
@@ -205,7 +243,7 @@ export function AddWord() {
 
 const styles = StyleSheet.create({
   fab: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 120,
     right: 20,
     zIndex: 1000,
@@ -213,24 +251,22 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   modalContent: {
-    backgroundColor: '#1a1a1a',
     borderRadius: 12,
     padding: 20,
-    width: '85%',
+    width: "85%",
     maxWidth: 400,
+    borderWidth: 1,
   },
   modalHeader: {
     marginBottom: 16,
   },
   modeSelector: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginTop: 12,
-    backgroundColor: '#2a2a2a',
     borderRadius: 8,
     padding: 4,
   },
@@ -239,35 +275,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 6,
-    alignItems: 'center',
-  },
-  modeButtonActive: {
-    backgroundColor: '#3a3a3a',
-  },
-  modeButtonText: {
-    fontSize: 14,
-    color: '#999',
-  },
-  modeButtonTextActive: {
-    color: '#fff',
-    fontWeight: '600',
+    alignItems: "center",
   },
   modalBody: {
     marginBottom: 20,
   },
   textArea: {
-    backgroundColor: '#2a2a2a',
     borderRadius: 8,
     padding: 12,
-    color: '#fff',
     minHeight: 150,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: '#3a3a3a',
   },
   modalFooter: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    justifyContent: "flex-end",
     gap: 12,
   },
 });

@@ -40,27 +40,30 @@ export default function RootLayout() {
   }, [colorScheme]);
 
   return (
-    <AuthProvider>
-      <LanguageProvider>
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          <ThemeProvider>
-            <StatusBar
-              style={colorScheme === "dark" ? "light" : "dark"}
-              animated
-            />
+    <LanguageProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <ThemeProvider>
+          <StatusBar
+            style={colorScheme === "dark" ? "light" : "dark"}
+            animated
+          />
 
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="login" options={{ headerShown: false }} />
-              <Stack.Screen name="register" options={{ headerShown: false }} />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="login/index" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="register/index"
+              options={{ headerShown: false }}
+            />
+            <AuthProvider>
               <Stack.Screen
                 name="(authorized)"
                 options={{ headerShown: false }}
               />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-          </ThemeProvider>
-        </GestureHandlerRootView>
-      </LanguageProvider>
-    </AuthProvider>
+            </AuthProvider>
+            <Stack.Screen name="+not-found" />
+          </Stack>
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </LanguageProvider>
   );
 }

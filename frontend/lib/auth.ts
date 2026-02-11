@@ -14,7 +14,6 @@ export const register = async (
     email: formData.get("email"),
     password: formData.get("password"),
     // confirmPassword: formData.get("confirmPassword"),
-    language: formData.get("language"),
   });
   console.log({ validatedData });
   if (!validatedData.success) {

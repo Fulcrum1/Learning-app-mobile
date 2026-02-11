@@ -1,22 +1,13 @@
-export type Site = {
-  id: string;
-  name: string;
-  url: string;
-};
+export type AddMode = "single" | "bulk";
 
-export type SiteDetail = {
+export type Word = {
   id: string;
-  name: string;
-  url: string;
-  status: "online" | "offline" | "checking" | "error";
-  lastCheck: string;
-  responseTime?: number;
-  errorMessage?: string;
-  httpStatus?: number;
+  word: string;
+  translation: string;
 }
 
-export type User = {
+export type List = {
   id: string;
   name: string;
-  email: string;
+  language: string;
 }

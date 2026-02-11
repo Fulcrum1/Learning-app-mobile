@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import {
   createContext,
   MutableRefObject,
@@ -11,10 +11,14 @@ import {
   useState,
 } from "react";
 
+interface Token {
+  accessToken: string;
+  user: string;
+}
 const AuthContext = createContext<{
-  signIn: (arg0: string) => void;
+  signIn: (arg0: Token) => void;
   signOut: () => void;
-  token: MutableRefObject<string | null> | null;
+  token: Token | null;
   isLoading: boolean;
 }>({
   signIn: () => null,
@@ -33,24 +37,28 @@ export default function AuthProvider({
 }: {
   children: ReactNode;
 }): ReactNode {
-  const tokenRef = useRef<string | null>(null);
+  const tokenRef = useRef<Token | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const router = useRouter();
 
   useEffect(() => {
     (async (): Promise<void> => {
       const token = await AsyncStorage.getItem("@token");
       console.log("token", token);
       if (token) {
-        tokenRef.current = token;
+        console.log("true");
+        tokenRef.current = JSON.parse(token);
       } else {
+        console.log("false");
         router.replace("/login");
       }
       setIsLoading(false);
     })();
   }, []);
 
-  const signIn = useCallback(async (token: string) => {
-    await AsyncStorage.setItem("@token", token);
+  const signIn = useCallback(async (token: Token) => {
+    await AsyncStorage.setItem("@token", JSON.stringify(token));
     tokenRef.current = token;
     router.replace("/");
   }, []);
@@ -66,7 +74,7 @@ export default function AuthProvider({
       value={{
         signIn,
         signOut,
-        token: tokenRef,
+        token: tokenRef.current,
         isLoading,
       }}
     >

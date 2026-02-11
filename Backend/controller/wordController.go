@@ -24,7 +24,7 @@ type CreateWordRequest struct {
 // Get all words from user in specific language
 func GetWords(c *gin.Context) {
 	var words []model.Word
-	language := getLanguageId(c.Query("language"))
+	language := GetLanguageId(c.Query("language"))
 
 	if language == 0 {
 		initializers.DB.Find(&words)
@@ -64,7 +64,7 @@ func CreateWord(c *gin.Context) {
 	// }
 
 	// Vérifier que la langue existe
-	languageId := getLanguageId(req.Language)
+	languageId := GetLanguageId(req.Language)
 	if languageId == 0 {
 		c.JSON(400, gin.H{
 			"error": "Langue non supportée",
@@ -74,7 +74,7 @@ func CreateWord(c *gin.Context) {
 
 	// 5. Vérifier que le mot n'existe pas déjà
 	// (Supposons une fonction checkWordExists qui interroge la DB)
-	exists, err := checkWordExists(req.Word, getLanguageId(req.Language))
+	exists, err := checkWordExists(req.Word, languageId)
 	if err != nil {
 		c.JSON(500, gin.H{
 			"error": "Erreur lors de la vérification du mot",
@@ -89,7 +89,7 @@ func CreateWord(c *gin.Context) {
 	}
 
 	// 6. Ajouter le mot à la base de données
-	wordID, err := addWordToDatabase(req.Word, req.Translation, languageId)
+	wordID, err := AddWordToDatabase(req.Word, req.Translation, languageId)
 	if err != nil {
 		c.JSON(500, gin.H{
 			"error": "Erreur lors de l'ajout du mot",
@@ -149,6 +149,29 @@ func DeleteWord(c *gin.Context) {
 	})
 }
 
+func GetCountWords(c *gin.Context) {
+	var count int64
+
+	languageId := GetLanguageId(c.Query("language"))
+
+	if languageId == 0 {
+		c.JSON(400, gin.H{
+			"error": "Language not found",
+		})
+		return
+	}
+
+	initializers.DB.Model(&model.Word{}).Where("language_id = ?", languageId).Count(&count)
+
+	c.JSON(200, gin.H{
+		"count": count,
+	})
+}
+
+// ------------------------------------------------------------------------------------------
+// ------------------------------------ Utils Functions ------------------------------------
+// ------------------------------------------------------------------------------------------
+
 func checkWordExists(word string, languageId uint) (bool, error) {
 	var wordExists model.Word
 	initializers.DB.Where("word = ? AND language_id = ?", word, languageId).First(&wordExists)
@@ -156,13 +179,13 @@ func checkWordExists(word string, languageId uint) (bool, error) {
 	return wordExists.ID != 0, nil
 }
 
-func getLanguageId(langague string) uint {
-	var language model.Language
-	initializers.DB.Where("LOWER(code) = LOWER(?)", langague).First(&language)
-	return language.ID
-}
+// func getLanguageId(langague string) uint {
+// 	var language model.Language
+// 	initializers.DB.Where("LOWER(code) = LOWER(?)", langague).First(&language)
+// 	return language.ID
+// }
 
-func addWordToDatabase(word string, translation string, language uint) (uint, error) {
+func AddWordToDatabase(word string, translation string, language uint) (uint, error) {
 	var wordAdd model.Word
 
 	wordAdd.Word = word

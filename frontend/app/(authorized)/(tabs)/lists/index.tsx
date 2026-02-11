@@ -1,105 +1,123 @@
-import { Card } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
-import { ModeToggle } from '@/components/ui/mode-toggle';
-import { ScrollView } from '@/components/ui/scroll-view';
-import { Text } from '@/components/ui/text';
-import { View } from '@/components/ui/view';
-import { useColor } from '@/hooks/useColor';
-import { Code, Eye, Palette, Settings } from 'lucide-react-native';
+import { useEffect, useState } from "react";
+import { View, StyleSheet, FlatList, Alert } from "react-native";
+import { useLanguage } from "@/providers/language-provider";
+import { Text } from "@/components/ui/text";
+import { Button } from "@/components/ui/button";
+import { Pen, Trash2, Plus } from "lucide-react-native";
+
+import { Card, CardContent } from "@/components/ui/card";
+
+import { useColor } from "@/hooks/useColor";
+import { secureFetch } from "@/lib/api/secure-fetch";
+import { ModalList } from "@/components/Lists/modal-list";
+
+interface List {
+  id: string;
+  name: string;
+  language: string;
+  countWords: number;
+}
 
 export default function ListsScreen() {
-  const card = useColor('card');
-  const border = useColor('border');
-  const primary = useColor('primary');
+  const { language } = useLanguage();
+  const primary = useColor("primary");
+  const [lists, setLists] = useState<List[]>([]);
+
+  const getLists = async () => {
+    const response = await secureFetch("/lists?language=" + language, {
+      method: "GET",
+    });
+    console.log(response)
+    const data = response.data;
+    setLists(data);
+  };
+
+  useEffect(() => {
+    getLists();
+  }, [language]);
+
+  const deleteWord = async (id: string) => {
+    await secureFetch("/words/" + id, {
+      method: "DELETE",
+    });
+    getLists();
+  };
+
+  const renderList = ({ item }: { item: List }) => (
+    <Card style={styles.card}>
+      <CardContent style={styles.cardContent}>
+        <View>
+          <Text style={styles.word} variant="body">
+            {item.name}
+          </Text>
+          <Text style={styles.translation} variant="body">
+            {item.language}
+          </Text>
+        </View>
+        <View style={styles.cardButton}>
+          <ModalList type="edit" list={item} />
+          <Button
+            size="icon"
+            variant="destructive"
+            icon={Trash2}
+            onPress={() => deleteWord(item.id)}
+          />
+        </View>
+      </CardContent>
+    </Card>
+  );
 
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{
-        flex: 1,
-        gap: 18,
-        paddingTop: 96,
-        alignItems: 'center',
-      }}
-    >
-      <ModeToggle />
-
-      <View
-        style={{
-          width: '90%',
-          marginBottom: 40,
-        }}
-      >
-        <Text
-          variant='title'
-          style={{
-            textAlign: 'center',
-            marginBottom: 24,
-            fontWeight: '700',
-          }}
-        >
-          BNA UI Features
-        </Text>
-
-        <View
-          style={{
-            gap: 12,
-          }}
-        >
-          {features.map((feature, index) => (
-            <Card
-              key={index}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: 12,
-              }}
-            >
-              <Icon name={feature.icon} size={24} color={primary} />
-
-              <View
-                style={{
-                  flex: 1,
-                }}
-              >
-                <Text
-                  variant='body'
-                  style={{
-                    fontWeight: '600',
-                    marginBottom: 4,
-                  }}
-                >
-                  {feature.title}
-                </Text>
-                <Text variant='caption'>{feature.description}</Text>
-              </View>
-            </Card>
-          ))}
-        </View>
-      </View>
-    </ScrollView>
+    <View style={styles.container}>
+      <FlatList
+        data={lists}
+        renderItem={renderList}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <Text style={[styles.emptyText, { color: primary }]}>
+            No lists yet. Add your first list!
+          </Text>
+        }
+      />
+      <ModalList type="add" />
+    </View>
   );
 }
 
-const features = [
-  {
-    title: 'Live Preview',
-    description: 'See components in action with real-time demos',
-    icon: Eye,
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
   },
-  {
-    title: 'Code Examples',
-    description: 'Copy-paste ready code snippets',
-    icon: Code,
+  card: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
   },
-  {
-    title: 'Customizable',
-    description: 'Easy to customize with your brand colors',
-    icon: Palette,
+  cardContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
-  {
-    title: 'Accessible',
-    description: 'Built with accessibility in mind',
-    icon: Settings,
+  cardButton: {
+    flexDirection: "row",
+    gap: 12,
   },
-];
+  word: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
+  translation: {
+    fontSize: 14,
+  },
+  list: {
+    padding: 16,
+    paddingBottom: 100, // Espace pour le bouton FAB
+  },
+  emptyText: {
+    textAlign: "center",
+    marginTop: 40,
+    fontSize: 16,
+  },
+});
+

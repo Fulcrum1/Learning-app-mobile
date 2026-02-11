@@ -22,3 +22,9 @@ func CreateLanguage(c *gin.Context) {
 		"message": "Language created successfully",
 	})
 }
+
+func GetLanguageId(langague string) uint {
+	var language model.Language
+	initializers.DB.Where("LOWER(code) = LOWER(?)", langague).First(&language)
+	return language.ID
+}
